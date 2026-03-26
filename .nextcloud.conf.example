@@ -1,0 +1,18 @@
+# NextCloud 配置示例文件
+# 复制此文件为 .nextcloud.conf 并填入真实配置
+# ⚠️ 不要将 .nextcloud.conf 提交到 Git！
+
+# WebDAV 基础 URL（以 / 结尾）
+NEXTCLOUD_WEBDAV_BASE=https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/
+
+# 用户名
+NEXTCLOUD_USERNAME={USERNAME}
+
+# 密码（或使用应用密码）
+NEXTCLOUD_PASSWORD=your_password_here
+
+# 可选：默认上传目录（留空则每次询问）
+NEXTCLOUD_DEFAULT_DIR=your-directory
+
+# 可选：上传超时（秒）
+NEXTCLOUD_TIMEOUT=300

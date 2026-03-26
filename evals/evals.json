@@ -1,0 +1,85 @@
+{
+  "skill_name": "nextcloud-client",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "帮我把这个视频上传到 NextCloud 的 BotShare 目录：/geoff/workspace/nvidia-gtc-2026.mp4",
+      "expected_output": "检测到大小写差异（MyFiles → myfiles），向用户确认后上传到 myfiles/video.mp4",
+      "files": [],
+      "test_type": "directory_case_mismatch",
+      "category": "upload"
+    },
+    {
+      "id": 2,
+      "prompt": "上传文件 /home/user/document.pdf 到 Documents 目录",
+      "expected_output": "验证文件存在，获取目录列表，确认目录后上传",
+      "files": [],
+      "test_type": "standard_upload",
+      "category": "upload"
+    },
+    {
+      "id": 3,
+      "prompt": "把这个照片备份到云存储：/photos/vacation.jpg",
+      "expected_output": "识别'云存储'为 NextCloud，询问目标目录或使用默认目录",
+      "files": [],
+      "test_type": "implicit_nextcloud",
+      "category": "upload"
+    },
+    {
+      "id": 4,
+      "prompt": "上传到 Projects 目录",
+      "expected_output": "目录不存在，询问用户是否创建新目录或选择现有目录",
+      "files": [],
+      "test_type": "directory_not_found",
+      "category": "upload"
+    },
+    {
+      "id": 5,
+      "prompt": "上传文件到 work 目录",
+      "expected_output": "发现多个相似目录（Work, work-2024, work-archive），列出选项让用户选择",
+      "files": [],
+      "test_type": "multiple_similar_directories",
+      "category": "upload"
+    },
+    {
+      "id": 6,
+      "prompt": "上传这个不存在的文件：/tmp/does_not_exist.zip",
+      "expected_output": "文件不存在错误，提示用户检查文件路径",
+      "files": [],
+      "test_type": "file_not_found",
+      "category": "upload"
+    },
+    {
+      "id": 7,
+      "prompt": "从 NextCloud 下载 myfiles/video.mp4 到 /tmp/downloads/",
+      "expected_output": "验证远程文件存在，下载到 /tmp/downloads/nvidia-gtc-2026.mp4，验证文件大小",
+      "files": [],
+      "test_type": "standard_download",
+      "category": "download"
+    },
+    {
+      "id": 8,
+      "prompt": "下载 myfiles/report.pdf",
+      "expected_output": "验证远程文件，检查本地是否已存在，如存在则询问是否覆盖",
+      "files": [],
+      "test_type": "download_file_exists",
+      "category": "download"
+    },
+    {
+      "id": 9,
+      "prompt": "从云存储获取 video.mp4",
+      "expected_output": "识别'云存储'为 NextCloud，询问或推断目录路径",
+      "files": [],
+      "test_type": "implicit_nextcloud_download",
+      "category": "download"
+    },
+    {
+      "id": 10,
+      "prompt": "下载不存在的文件：myfiles/does_not_exist.txt",
+      "expected_output": "远程文件不存在错误，提示用户检查文件路径",
+      "files": [],
+      "test_type": "download_file_not_found",
+      "category": "download"
+    }
+  ]
+}
