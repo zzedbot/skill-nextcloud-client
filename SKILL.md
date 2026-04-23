@@ -1,6 +1,6 @@
 ---
 name: nextcloud-client
-description: 通过 WebDAV 协议上传/下载文件到 NextCloud 的通用客户端技能。当用户提到上传、下载、备份、同步文件到 NextCloud、云存储、WebDAV 时使用。支持目录验证、大小写检测、文件存在性检查。即使用户只说"传到云端"或"从云盘获取"也要触发。
+description: 通过 WebDAV 协议上传/下载文件到 NextCloud 的通用客户端技能。当用户提到上传、下载、备份、同步、归档、获取、读取、传输文件到 NextCloud、云存储、WebDAV、网盘、云盘时使用。支持目录验证、大小写检测、文件存在性检查。即使用户只说"传到云端"、"从云盘获取"、"归档到 NextCloud"、"从\\Nextcloud\xxx\xx 目录读取/下载"、"上传到：\\Nextcloud\xxxx 目录"也要触发。支持完整路径表述（如/Nextcloud/目录/文件）。
 ---
 
 # NextCloud Client Skill
