@@ -4,10 +4,33 @@
 
 set -e
 
-# 从环境变量读取配置
-WEBDAV_BASE="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/}"
-USERNAME="${NEXTCLOUD_USERNAME:-{USERNAME}}"
-PASSWORD="${NEXTCLOUD_PASSWORD:-}"
+# 从环境变量读取配置（支持 OpenClaw SecretRef）
+# 优先级：环境变量 > .nextcloud.conf > 报错
+if [ -n "$NEXTCLOUD_USERNAME" ] && [ -n "$NEXTCLOUD_PASSWORD" ]; then
+    USERNAME="$NEXTCLOUD_USERNAME"
+    PASS="$NEXTCLOUD_PASSWORD"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/${USERNAME}/}"
+elif [ -f "$(dirname "$0")/../.nextcloud.conf" ]; then
+    echo "⚠️  警告：使用 .nextcloud.conf 配置文件（建议使用环境变量）"
+    source "$(dirname "$0")/../.nextcloud.conf"
+    USERNAME="${NEXTCLOUD_USERNAME}"
+    PASS="${NEXTCLOUD_PASSWORD}"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE}"
+else
+    echo "❌ 错误：未找到 NextCloud 配置"
+    echo "请设置环境变量："
+    echo "  export NEXTCLOUD_USERNAME=\"your-username\""
+    echo "  export NEXTCLOUD_PASSWORD=\"your-password\""
+    echo "  export NEXTCLOUD_WEBDAV_BASE=\"https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/\""
+    echo "或创建 .nextcloud.conf 文件（参见 .nextcloud.conf.example）"
+    exit 1
+fi
+
+# 验证配置是否存在
+if [ -z "$USERNAME" ] || [ -z "$PASS" ]; then
+    echo "❌ 错误：用户名或密码未设置"
+    exit 1
+fi
 
 # 参数检查
 if [ $# -lt 2 ]; then
@@ -30,7 +53,7 @@ LOCAL_DIR="$2"
 LOCAL_FILENAME="${3:-$(basename "$REMOTE_PATH")}"
 
 # 构建远程文件 URL
-REMOTE_URL="${WEBDAV_BASE}${REMOTE_PATH}"
+REMOTE_URL="${WEBDAV_URL}${REMOTE_PATH}"
 
 # 创建本地目录（如果不存在）
 if [ ! -d "$LOCAL_DIR" ]; then
@@ -61,7 +84,7 @@ echo ""
 
 # 先获取远程文件信息
 echo "🔍 检查远程文件..."
-REMOTE_INFO=$(curl -s -X PROPFIND -u "$USERNAME:$PASSWORD" "$REMOTE_URL" -H "Depth: 0" -H "Content-Type: application/xml" --data '<?xml version="1.0"?>
+REMOTE_INFO=$(curl -s -X PROPFIND -u "$USERNAME:$PASS" "$REMOTE_URL" -H "Depth: 0" -H "Content-Type: application/xml" --data '<?xml version="1.0"?>
 <d:propfind xmlns:d="DAV:">
   <d:prop>
     <d:getcontentlength/>
@@ -98,7 +121,7 @@ echo ""
 
 # 执行下载
 HTTP_CODE=$(curl -s -w "%{http_code}" -o "$LOCAL_FILE" \
-  -u "$USERNAME:$PASSWORD" \
+  -u "$USERNAME:$PASS" \
   "$REMOTE_URL" \
   --create-dirs)
 

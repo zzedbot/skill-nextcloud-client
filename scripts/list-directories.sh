@@ -4,17 +4,40 @@
 
 set -e
 
-# 从环境变量读取配置
-WEBDAV_BASE="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/}"
-USERNAME="${NEXTCLOUD_USERNAME:-{USERNAME}}"
-PASSWORD="${NEXTCLOUD_PASSWORD:-}"
+# 从环境变量读取配置（支持 OpenClaw SecretRef）
+# 优先级：环境变量 > .nextcloud.conf > 报错
+if [ -n "$NEXTCLOUD_USERNAME" ] && [ -n "$NEXTCLOUD_PASSWORD" ]; then
+    USERNAME="$NEXTCLOUD_USERNAME"
+    PASS="$NEXTCLOUD_PASSWORD"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/${USERNAME}/}"
+elif [ -f "$(dirname "$0")/../.nextcloud.conf" ]; then
+    echo "⚠️  警告：使用 .nextcloud.conf 配置文件（建议使用环境变量）"
+    source "$(dirname "$0")/../.nextcloud.conf"
+    USERNAME="${NEXTCLOUD_USERNAME}"
+    PASS="${NEXTCLOUD_PASSWORD}"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE}"
+else
+    echo "❌ 错误：未找到 NextCloud 配置"
+    echo "请设置环境变量："
+    echo "  export NEXTCLOUD_USERNAME=\"your-username\""
+    echo "  export NEXTCLOUD_PASSWORD=\"your-password\""
+    echo "  export NEXTCLOUD_WEBDAV_BASE=\"https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/\""
+    echo "或创建 .nextcloud.conf 文件（参见 .nextcloud.conf.example）"
+    exit 1
+fi
+
+# 验证配置是否存在
+if [ -z "$USERNAME" ] || [ -z "$PASS" ]; then
+    echo "❌ 错误：用户名或密码未设置"
+    exit 1
+fi
 
 echo "📁 获取 NextCloud 目录列表..."
-echo "WebDAV 地址：$WEBDAV_BASE"
+echo "WebDAV 地址：$WEBDAV_URL"
 echo ""
 
 # 发送 PROPFIND 请求
-RESPONSE=$(curl -s -X PROPFIND -u "$USERNAME:$PASSWORD" "$WEBDAV_BASE" -H "Depth: 1")
+RESPONSE=$(curl -s -X PROPFIND -u "$USERNAME:$PASS" "$WEBDAV_URL" -H "Depth: 1")
 
 if [ $? -ne 0 ]; then
     echo "❌ 错误：无法连接到 NextCloud 服务器"

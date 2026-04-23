@@ -18,9 +18,56 @@
 
 ## 配置信息
 
-从 `IDENTITY.md` 或 `TOOLS.md` 读取 NextCloud 配置：
-- WebDAV 地址：`https://your-nextcloud-domain.com/remote.php/dav/files/{username}/`
-- 用户名和密码
+### 推荐方式：环境变量（支持 OpenClaw SecretRef）
+
+技能通过环境变量读取 NextCloud 配置，支持 OpenClaw 的 SecretRef 密钥管理机制：
+
+```bash
+# 在 ~/.openclaw/.env 或系统环境中设置：
+export NEXTCLOUD_USERNAME="your-username"
+export NEXTCLOUD_PASSWORD="your-password"
+export NEXTCLOUD_WEBDAV_BASE="https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/"
+```
+
+**OpenClaw SecretRef 配置**（在 `~/.openclaw/openclaw.json` 中）：
+
+```json5
+{
+  "secrets": {
+    "providers": {
+      "default": { "source": "env" }
+    }
+  },
+  "skills": {
+    "entries": {
+      "nextcloud-client": {
+        "credentials": {
+          "username": { "source": "env", "provider": "default", "id": "NEXTCLOUD_USERNAME" },
+          "password": { "source": "env", "provider": "default", "id": "NEXTCLOUD_PASSWORD" },
+          "webdavUrl": { "source": "env", "provider": "default", "id": "NEXTCLOUD_WEBDAV_BASE" }
+        }
+      }
+    }
+  }
+}
+```
+
+### 传统方式：配置文件（向后兼容）
+
+复制 `.nextcloud.conf.example` 为 `.nextcloud.conf` 并填入真实配置：
+
+```bash
+cp .nextcloud.conf.example .nextcloud.conf
+# 编辑 .nextcloud.conf 填入真实凭据
+```
+
+⚠️ **注意**：不要将 `.nextcloud.conf` 提交到 Git（已加入 `.gitignore`）
+
+### 配置优先级
+
+1. **环境变量**（推荐，支持 SecretRef）
+2. **.nextcloud.conf 文件**（传统方式，向后兼容）
+3. **报错**（如果两种方式都未配置）
 
 ## 工作流程
 
@@ -173,6 +220,13 @@ curl -o "{本地路径}" -u "{username}:{password}" "{webdav_base_url}{远程路
 
 ## 注意事项
 
+### 安全注意事项
+
+1. **使用环境变量**（推荐）：支持 OpenClaw SecretRef，配置不落地
+2. **不要提交敏感配置**：`.nextcloud.conf` 已加入 `.gitignore`
+3. **使用应用密码**：如果 NextCloud 支持，使用应用密码而非登录密码
+4. **HTTPS 连接**：确保 WebDAV 地址使用 HTTPS 协议
+
 ### 上传注意事项
 
 1. **目录名大小写敏感**：NextCloud 目录名区分大小写，必须验证
@@ -252,11 +306,22 @@ curl -o "{本地路径}" -u "{username}:{password}" "{webdav_base_url}{远程路
 
 技能名称：`nextcloud-client`
 
+### 环境变量说明
+
+所有脚本自动从以下环境变量读取配置：
+
+```bash
+NEXTCLOUD_USERNAME    # 用户名
+NEXTCLOUD_PASSWORD    # 密码
+NEXTCLOUD_WEBDAV_BASE # WebDAV 基础 URL
+```
+
 ### 获取目录列表脚本
 ```bash
 #!/bin/bash
 # 列出 NextCloud 根目录下的所有目录
-curl -s -X PROPFIND -u "$USER:$PASS" "$WEBDAV_URL" -H "Depth: 1" | \
+# 依赖环境变量：NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD, NEXTCLOUD_WEBDAV_BASE
+curl -s -X PROPFIND -u "$NEXTCLOUD_USERNAME:$NEXTCLOUD_PASSWORD" "$NEXTCLOUD_WEBDAV_BASE" -H "Depth: 1" | \
   grep -oP '(?<=<d:href>)/remote\.php/dav/files/[^/]+/[^/]+/' | \
   sed 's|.*/||' | sort -u
 ```
@@ -265,9 +330,11 @@ curl -s -X PROPFIND -u "$USER:$PASS" "$WEBDAV_URL" -H "Depth: 1" | \
 ```bash
 #!/bin/bash
 # 上传文件到 NextCloud
+# 用法：./upload.sh <文件路径> <目标目录> [文件名]
+# 依赖环境变量：NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD, NEXTCLOUD_WEBDAV_BASE
 curl -T "$FILE_PATH" \
-  -u "$USER:$PASS" \
-  "${WEBDAV_URL}${TARGET_DIR}/${FILENAME}" \
+  -u "$NEXTCLOUD_USERNAME:$NEXTCLOUD_PASSWORD" \
+  "${NEXTCLOUD_WEBDAV_BASE}${TARGET_DIR}/${FILENAME}" \
   -H "Expect:"
 ```
 
@@ -275,16 +342,20 @@ curl -T "$FILE_PATH" \
 ```bash
 #!/bin/bash
 # 下载文件从 NextCloud
+# 用法：./download.sh <远程文件路径> <本地目标目录> [本地文件名]
+# 依赖环境变量：NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD, NEXTCLOUD_WEBDAV_BASE
 curl -o "$LOCAL_FILE" \
-  -u "$USER:$PASS" \
-  "${WEBDAV_URL}${REMOTE_PATH}"
+  -u "$NEXTCLOUD_USERNAME:$NEXTCLOUD_PASSWORD" \
+  "${NEXTCLOUD_WEBDAV_BASE}${REMOTE_PATH}"
 ```
 
-### 目录列表脚本
+### 目录列表脚本（完整版）
 ```bash
 #!/bin/bash
-# 列出 NextCloud 根目录下的所有目录
-curl -s -X PROPFIND -u "$USER:$PASS" "$WEBDAV_URL" -H "Depth: 1" | \
+# 列出 NextCloud 根目录下的所有目录（包含配额信息）
+# 用法：./list-directories.sh [--json]
+# 依赖环境变量：NEXTCLOUD_USERNAME, NEXTCLOUD_PASSWORD, NEXTCLOUD_WEBDAV_BASE
+curl -s -X PROPFIND -u "$NEXTCLOUD_USERNAME:$NEXTCLOUD_PASSWORD" "$NEXTCLOUD_WEBDAV_BASE" -H "Depth: 1" | \
   grep -oP '<d:href>[^<]+</d:href>' | \
   sed 's|<d:href>||g; s|</d:href>||g' | \
   grep -v '/remote\.php/dav/files/[^/]*/$' | \

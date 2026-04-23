@@ -4,10 +4,33 @@
 
 set -e
 
-# 从环境变量或参数读取配置
-WEBDAV_BASE="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/}"
-USERNAME="${NEXTCLOUD_USERNAME:-{USERNAME}}"
-PASSWORD="${NEXTCLOUD_PASSWORD:-}"
+# 从环境变量读取配置（支持 OpenClaw SecretRef）
+# 优先级：环境变量 > .nextcloud.conf > 报错
+if [ -n "$NEXTCLOUD_USERNAME" ] && [ -n "$NEXTCLOUD_PASSWORD" ]; then
+    USERNAME="$NEXTCLOUD_USERNAME"
+    PASS="$NEXTCLOUD_PASSWORD"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE:-https://your-nextcloud-domain.com/remote.php/dav/files/${USERNAME}/}"
+elif [ -f "$(dirname "$0")/../.nextcloud.conf" ]; then
+    echo "⚠️  警告：使用 .nextcloud.conf 配置文件（建议使用环境变量）"
+    source "$(dirname "$0")/../.nextcloud.conf"
+    USERNAME="${NEXTCLOUD_USERNAME}"
+    PASS="${NEXTCLOUD_PASSWORD}"
+    WEBDAV_URL="${NEXTCLOUD_WEBDAV_BASE}"
+else
+    echo "❌ 错误：未找到 NextCloud 配置"
+    echo "请设置环境变量："
+    echo "  export NEXTCLOUD_USERNAME=\"your-username\""
+    echo "  export NEXTCLOUD_PASSWORD=\"your-password\""
+    echo "  export NEXTCLOUD_WEBDAV_BASE=\"https://your-nextcloud-domain.com/remote.php/dav/files/{USERNAME}/\""
+    echo "或创建 .nextcloud.conf 文件（参见 .nextcloud.conf.example）"
+    exit 1
+fi
+
+# 验证配置是否存在
+if [ -z "$USERNAME" ] || [ -z "$PASS" ]; then
+    echo "❌ 错误：用户名或密码未设置"
+    exit 1
+fi
 
 # 参数检查
 if [ $# -lt 2 ]; then
@@ -34,14 +57,14 @@ FILE_SIZE=$(stat -c%s "$FILE_PATH" 2>/dev/null || stat -f%z "$FILE_PATH" 2>/dev/
 echo "📦 准备上传：$FILENAME ($(numfmt --to=iec-i --suffix=B $FILE_SIZE 2>/dev/null || echo "${FILE_SIZE} bytes"))"
 
 # 构建上传 URL
-UPLOAD_URL="${WEBDAV_BASE}${TARGET_DIR}/${FILENAME}"
+UPLOAD_URL="${WEBDAV_URL}${TARGET_DIR}/${FILENAME}"
 
 echo "📤 上传到：$UPLOAD_URL"
 echo ""
 
 # 执行上传
 RESPONSE=$(curl -s -w "\n%{http_code}" -T "$FILE_PATH" \
-  -u "$USERNAME:$PASSWORD" \
+  -u "$USERNAME:$PASS" \
   "$UPLOAD_URL" \
   -H "Expect:" \
   -v 2>&1)
