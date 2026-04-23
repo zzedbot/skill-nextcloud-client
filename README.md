@@ -1,6 +1,11 @@
+---
+name: nextcloud-client
+description: 通过 WebDAV 协议上传/下载文件到 NextCloud 的通用客户端技能。当用户提到上传、下载、备份、同步文件到 NextCloud、云存储、WebDAV 时使用。支持目录验证、大小写检测、文件存在性检查。即使用户只说"传到云端"或"从云盘获取"也要触发。
+---
+
 # NextCloud Client Skill
 
-通过 WebDAV 协议上传/下载文件到 NextCloud 的通用客户端技能,包含目录验证和确认机制。
+通过 WebDAV 协议上传/下载文件到 NextCloud 的通用客户端技能，包含目录验证和确认机制。
 
 **技能名称**: `nextcloud-client`
 
@@ -264,15 +269,15 @@ NEXTCLOUD_WEBDAV_BASE # WebDAV 基础 URL
 
 ### 认证失败
 ```
-❌ 错误：认证失败，请检查用户名和密码
+❌ 错误:认证失败,请检查用户名和密码
 ```
-**解决**：检查环境变量 `NEXTCLOUD_USERNAME` 和 `NEXTCLOUD_PASSWORD` 是否正确。某些 NextCloud 实例需要使用“应用密码”而非登录密码。
+**解决**:检查环境变量 `NEXTCLOUD_USERNAME` 和 `NEXTCLOUD_PASSWORD` 是否正确。某些 NextCloud 实例需要使用"应用密码"而非登录密码。
 
 ### 配置未找到
 ```
-❌ 错误：未找到 NextCloud 配置
+❌ 错误:未找到 NextCloud 配置
 ```
-**解决**：设置环境变量或创建 `.nextcloud.conf` 文件：
+**解决**:设置环境变量或创建 `.nextcloud.conf` 文件:
 ```bash
 export NEXTCLOUD_USERNAME="your-username"
 export NEXTCLOUD_PASSWORD="your-password"
@@ -296,9 +301,9 @@ export NEXTCLOUD_WEBDAV_BASE="https://your-nextcloud-domain.com/remote.php/dav/f
 
 ## 安全注意事项
 
-- ⚠️ **使用环境变量**（推荐）：支持 OpenClaw SecretRef，配置不落地
-- ⚠️ **不要提交 `.nextcloud.conf` 到 Git**（已加入 `.gitignore`）
-- ⚠️ 使用应用密码而非登录密码（如果支持）
+- ⚠️ **使用环境变量**(推荐):支持 OpenClaw SecretRef,配置不落地
+- ⚠️ **不要提交 `.nextcloud.conf` 到 Git**(已加入 `.gitignore`)
+- ⚠️ 使用应用密码而非登录密码(如果支持)
 - ⚠️ 确保 WebDAV 地址使用 HTTPS
 
 ## 文件结构
